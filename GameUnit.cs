@@ -1,0 +1,260 @@
+using System.Security.Cryptography.Xml;
+
+public abstract class GameUnit
+{
+    public string name;
+    public int startX, startY;
+    public double gameX, gameY;
+    public int health;
+    public int attack;
+    public int star;
+
+    public Action onTurnStart;
+    public Action onPlayed;
+
+    public Player? owner;
+
+    public GameUnit(int xStart, int yStart, int health, int attack, int star, Action onTurnStart, Action onPlayed, string name)
+    {
+        this.startX = xStart;
+        this.startY = yStart;
+        this.gameX = startX;
+        this.gameY = startY;
+        this.health = health;
+        this.attack = attack;
+        this.star = star;
+        this.onTurnStart = onTurnStart;
+        this.onPlayed = onPlayed;
+        this.name = name;
+    }
+
+    public void Upgrade()
+    {
+        star++;
+        health += 2;
+        attack += 2;
+    }
+
+    public void SetOwner(Player? owner)
+    {
+        this.owner = owner;
+    }
+
+    public GameUnit Clone()
+    {
+        GameUnit clone = null;
+
+        if (this is ArcherUnit)
+            clone = new ArcherUnit(startX, startY, health, attack, ((ArcherUnit)this).attacKSpeed, star, onTurnStart, onPlayed, name);
+
+        else if (this is WarriorUnit)
+            clone = new WarriorUnit(startX, startY, health, attack, ((WarriorUnit)this).attacKSpeed, ((WarriorUnit)this).moveSpeed, star, onTurnStart, onPlayed, name);
+
+        else if (this is MageUnit)
+            clone = new MageUnit(startX, startY, health, attack, ((MageUnit)this).attacKSpeed, ((MageUnit)this).splash, star, onTurnStart, onPlayed, name);
+
+        else
+            throw new Exception("Add a clone for : " + this.GetType());
+
+        clone.SetOwner(owner);
+        return clone;
+    }
+
+    public abstract Task Attack(GameUnit?[,] tempBoard, CancellationToken ct);
+}
+
+public class ArcherUnit : GameUnit
+{
+    /// <summary>
+    /// Deley between attacks - in seconds
+    /// </summary>
+    public double attacKSpeed;
+
+    public ArcherUnit(int x, int y, int health, int attack, double attacKSpeed, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    {
+        this.attacKSpeed = attacKSpeed;
+    }
+
+    public override async Task Attack(GameUnit?[,] tempBoard, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            if (this.health <= 0)
+            {
+                System.Console.WriteLine($"Unit {this.name} died.");
+                return;
+            }
+
+            var enemy = GameUtils.FindClosestEnemy(tempBoard, this);
+
+            if (enemy != null)
+            {
+                enemy.health -= this.attack;
+                System.Console.WriteLine($"Unit {this.name} attacked {enemy.name}");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(attacKSpeed), ct);
+        }
+    }
+}
+
+
+public class WarriorUnit : GameUnit
+{
+    /// <summary>
+    /// Deley between attacks - in seconds
+    /// </summary>
+    public double attacKSpeed;
+    public double moveSpeed;
+
+    public WarriorUnit(int x, int y, int health, int attack, double attacKSpeed, double moveSpeed, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    {
+        this.attacKSpeed = attacKSpeed;
+        this.moveSpeed = moveSpeed;
+    }
+
+    public override async Task Attack(GameUnit?[,] tempBoard, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            if (this.health <= 0)
+            {
+                System.Console.WriteLine($"Unit {this.name} died.");
+                return;
+            }
+
+            var enemy = GameUtils.FindClosestEnemy(tempBoard, this);
+
+            if (enemy != null)
+            {
+                if (GameUtils.Dist(this, enemy) <= 1)
+                {
+                    System.Console.WriteLine("ATTACK !");
+
+                    enemy.health -= this.attack;
+                    System.Console.WriteLine($"Unit {this.name} attacked {enemy.name}");
+                    await Task.Delay(TimeSpan.FromSeconds(attacKSpeed), ct);
+                }
+                else
+                {
+                    System.Console.WriteLine("MOVE !");
+
+                    double dx = enemy.gameX - this.gameX;
+                    double dy = enemy.gameY - this.gameY;
+                    double len = GameUtils.Dist(enemy, this);
+
+                    double normalX = dx / len;
+                    double normaly = dy / len;
+
+                    gameX += normalX * moveSpeed * 0.01666;
+                    gameY += normaly * moveSpeed * 0.01666;
+                    await Task.Delay(TimeSpan.FromMilliseconds(16.66), ct);
+                }
+            }
+        }
+    }
+}
+
+
+public class MageUnit : GameUnit
+{
+    /// <summary>
+    /// Deley between attacks - in seconds
+    /// </summary>
+    public double attacKSpeed;
+    public int splash;
+
+    public MageUnit(int x, int y, int health, int attack, double attacKSpeed, int splash, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    {
+        this.attacKSpeed = attacKSpeed;
+        this.splash = splash;
+    }
+
+    public override async Task Attack(GameUnit?[,] tempBoard, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            if (this.health <= 0)
+            {
+                System.Console.WriteLine($"Unit {this.name} died.");
+                return;
+            }
+
+            var enemy = GameUtils.FindClosestEnemy(tempBoard, this);
+
+
+            if (enemy != null)
+            {
+
+                System.Console.WriteLine("ATTACK !");
+
+                enemy.health -= this.attack;
+                foreach (GameUnit? unit in tempBoard) // find close enemy
+                {
+                    if (unit != null && enemy.owner == unit.owner)
+                    {
+                        if (GameUtils.Dist(enemy, unit) <= splash)
+                        {
+                            unit.health -= this.attack;
+                        }
+                    }
+                }
+                System.Console.WriteLine($"Unit {this.name} attacked {enemy.name}");
+                await Task.Delay(TimeSpan.FromSeconds(attacKSpeed), ct);
+
+
+            }
+        }
+    }
+}
+
+class GameUtils
+{
+    public static double Dist(GameUnit u1, GameUnit u2)
+    {
+        double dx = u1.gameX - u2.gameX;
+        double dy = u1.gameY - u2.gameY;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+
+    public static GameUnit? FindClosestEnemy(GameUnit?[,] board, GameUnit attacker)
+    {
+        GameUnit? closestEnemy = null;
+        double minDistance = double.MaxValue;
+
+        foreach (GameUnit? unit in board) // find close enemy
+        {
+            if (unit != null && attacker.owner != unit.owner)
+            {
+                double distance = Dist(attacker, unit);
+                if (distance < minDistance)
+                {
+                    closestEnemy = unit;
+                    minDistance = distance;
+                }
+            }
+        }
+
+        return closestEnemy;
+    }
+
+    public static int GetLiveUnitCount(GameUnit?[,] board, Player owner)
+    {
+        int count = 0;
+
+        foreach (var g in board)
+        {
+            if (g != null && g.health > 0 && g.owner == owner) count++;
+        }
+
+        return count;
+    }
+
+    public static bool BothHaveUnits(GameUnit?[,] board, Player u1, Player u2)
+    {
+        return GetLiveUnitCount(board, u1) > 0 && GetLiveUnitCount(board, u2) > 0;
+    }
+}
