@@ -44,7 +44,7 @@ public class Game
 
             for (int col = 0; col < board.GetLength(1); col++)
             {
-                if (board[row, col] == null || board[row, col]!.health <= 0)
+                if (board[row, col] == null || board[row, col]!.currhealth <= 0)
                 {
                     Console.Write(". ");
                 }
@@ -96,15 +96,15 @@ public class Game
 
             foreach (GameUnit g in tempBoard)
             {
-                if (g != null && g.health > 0)
+                if (g != null && g.currhealth > 0)
                 {
                     units.Add(new InCombatUnitData()
                     {
-                        id = -1, // TODO :CARD AND UNIT SHOULD HAVE THE SA,E ID
+                        id = g.id, 
                         x = g.gameX,
                         y = g.gameY,
-                        currhealth = g.health,
-                        maxhealth = 100, // TODO : ADD MAX HEALTH
+                        currhealth = g.currhealth,
+                        maxhealth = g.maxhealth, 
                     });
                 }
             }

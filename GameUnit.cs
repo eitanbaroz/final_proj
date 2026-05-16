@@ -2,10 +2,12 @@ using System.Security.Cryptography.Xml;
 
 public abstract class GameUnit
 {
+    public int id;
     public string name;
     public int startX, startY;
     public double gameX, gameY;
-    public int health;
+    public int maxhealth;
+    public int currhealth;
     public int attack;
     public int star;
 
@@ -14,24 +16,27 @@ public abstract class GameUnit
 
     public Player? owner;
 
-    public GameUnit(int xStart, int yStart, int health, int attack, int star, Action onTurnStart, Action onPlayed, string name)
+    public GameUnit(int id, int xStart, int yStart, int maxhealth,int currhealth, int attack, int star, Action onTurnStart, Action onPlayed, string name)
     {
+        this.id = id;
         this.startX = xStart;
         this.startY = yStart;
         this.gameX = startX;
         this.gameY = startY;
-        this.health = health;
+        this.maxhealth = maxhealth;
+        this.currhealth= currhealth;
         this.attack = attack;
         this.star = star;
         this.onTurnStart = onTurnStart;
         this.onPlayed = onPlayed;
         this.name = name;
+        
     }
 
     public void Upgrade()
     {
         star++;
-        health += 2;
+        maxhealth += 2;
         attack += 2;
     }
 
@@ -45,13 +50,13 @@ public abstract class GameUnit
         GameUnit clone = null;
 
         if (this is ArcherUnit)
-            clone = new ArcherUnit(startX, startY, health, attack, ((ArcherUnit)this).attacKSpeed, star, onTurnStart, onPlayed, name);
+            clone = new ArcherUnit(id,startX, startY, maxhealth,currhealth, attack, ((ArcherUnit)this).attacKSpeed, star, onTurnStart, onPlayed, name);
 
         else if (this is WarriorUnit)
-            clone = new WarriorUnit(startX, startY, health, attack, ((WarriorUnit)this).attacKSpeed, ((WarriorUnit)this).moveSpeed, star, onTurnStart, onPlayed, name);
+            clone = new WarriorUnit(id, startX, startY, maxhealth, currhealth, attack, ((WarriorUnit)this).attacKSpeed, ((WarriorUnit)this).moveSpeed, star, onTurnStart, onPlayed, name);
 
         else if (this is MageUnit)
-            clone = new MageUnit(startX, startY, health, attack, ((MageUnit)this).attacKSpeed, ((MageUnit)this).splash, star, onTurnStart, onPlayed, name);
+            clone = new MageUnit(id, startX, startY, maxhealth, currhealth, attack, ((MageUnit)this).attacKSpeed, ((MageUnit)this).splash, star, onTurnStart, onPlayed, name);
 
         else
             throw new Exception("Add a clone for : " + this.GetType());
@@ -70,8 +75,8 @@ public class ArcherUnit : GameUnit
     /// </summary>
     public double attacKSpeed;
 
-    public ArcherUnit(int x, int y, int health, int attack, double attacKSpeed, int star, Action onTurnStart, Action onPlayed, string name)
-        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    public ArcherUnit(int id, int x, int y, int maxhealth, int currhealth, int attack, double attacKSpeed, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(id,x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
     {
         this.attacKSpeed = attacKSpeed;
     }
@@ -80,7 +85,7 @@ public class ArcherUnit : GameUnit
     {
         while (!ct.IsCancellationRequested)
         {
-            if (this.health <= 0)
+            if (this.currhealth <= 0)
             {
                 System.Console.WriteLine($"Unit {this.name} died.");
                 return;
@@ -90,7 +95,7 @@ public class ArcherUnit : GameUnit
 
             if (enemy != null)
             {
-                enemy.health -= this.attack;
+                enemy.currhealth -= this.attack;
                 System.Console.WriteLine($"Unit {this.name} attacked {enemy.name}");
             }
 
@@ -108,8 +113,8 @@ public class WarriorUnit : GameUnit
     public double attacKSpeed;
     public double moveSpeed;
 
-    public WarriorUnit(int x, int y, int health, int attack, double attacKSpeed, double moveSpeed, int star, Action onTurnStart, Action onPlayed, string name)
-        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    public WarriorUnit(int id, int x, int y, int maxhealth,int currhealth, int attack, double attacKSpeed, double moveSpeed, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(id, x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
     {
         this.attacKSpeed = attacKSpeed;
         this.moveSpeed = moveSpeed;
@@ -119,7 +124,7 @@ public class WarriorUnit : GameUnit
     {
         while (!ct.IsCancellationRequested)
         {
-            if (this.health <= 0)
+            if (this.currhealth <= 0)
             {
                 System.Console.WriteLine($"Unit {this.name} died.");
                 return;
@@ -133,7 +138,7 @@ public class WarriorUnit : GameUnit
                 {
                     System.Console.WriteLine("ATTACK !");
 
-                    enemy.health -= this.attack;
+                    enemy.currhealth -= this.attack;
                     System.Console.WriteLine($"Unit {this.name} attacked {enemy.name}");
                     await Task.Delay(TimeSpan.FromSeconds(attacKSpeed), ct);
                 }
@@ -166,8 +171,8 @@ public class MageUnit : GameUnit
     public double attacKSpeed;
     public int splash;
 
-    public MageUnit(int x, int y, int health, int attack, double attacKSpeed, int splash, int star, Action onTurnStart, Action onPlayed, string name)
-        : base(x, y, health, attack, star, onTurnStart, onPlayed, name)
+    public MageUnit(int id, int x, int y, int maxhealth, int currhealth, int attack, double attacKSpeed, int splash, int star, Action onTurnStart, Action onPlayed, string name)
+        : base(id, x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
     {
         this.attacKSpeed = attacKSpeed;
         this.splash = splash;
@@ -177,7 +182,7 @@ public class MageUnit : GameUnit
     {
         while (!ct.IsCancellationRequested)
         {
-            if (this.health <= 0)
+            if (this.currhealth <= 0)
             {
                 System.Console.WriteLine($"Unit {this.name} died.");
                 return;
@@ -191,14 +196,14 @@ public class MageUnit : GameUnit
 
                 System.Console.WriteLine("ATTACK !");
 
-                enemy.health -= this.attack;
+                enemy.currhealth -= this.attack;
                 foreach (GameUnit? unit in tempBoard) // find close enemy
                 {
                     if (unit != null && enemy.owner == unit.owner)
                     {
                         if (GameUtils.Dist(enemy, unit) <= splash)
                         {
-                            unit.health -= this.attack;
+                            unit.currhealth -= this.attack;
                         }
                     }
                 }
@@ -247,7 +252,7 @@ class GameUtils
 
         foreach (var g in board)
         {
-            if (g != null && g.health > 0 && g.owner == owner) count++;
+            if (g != null && g.currhealth > 0 && g.owner == owner) count++;
         }
 
         return count;
