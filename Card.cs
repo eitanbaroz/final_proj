@@ -1,11 +1,11 @@
 public class Card
 {
-    public int id;
-    public string name;
-    public string description;
-    public int cost;
+    public int id { get; set; }
+    public string name { get; set; }
+    public string description { get; set; }
+    public int cost { get; set; }
 
-    public GameUnit unit;
+    public GameUnit unit { get; set; }
 
     public Card(int id, string name, string description, int cost, GameUnit unit)
     {

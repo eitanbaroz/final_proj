@@ -2,21 +2,23 @@ using System.Security.Cryptography.Xml;
 
 public abstract class GameUnit
 {
-    public int id;
-    public string name;
-    public int startX, startY;
-    public double gameX, gameY;
-    public int maxhealth;
-    public int currhealth;
-    public int attack;
-    public int star;
+    public int id { get; set; }
+    public string name { get; set; }
+    public int startX { get; set; }
+    public int startY { get; set; }
+    public double gameX { get; set; }
+    public double gameY { get; set; }
+    public int maxhealth { get; set; }
+    public int currhealth { get; set; }
+    public int attack { get; set; }
+    public int star { get; set; }
 
     public Action onTurnStart;
     public Action onPlayed;
 
     public Player? owner;
 
-    public GameUnit(int id, int xStart, int yStart, int maxhealth,int currhealth, int attack, int star, Action onTurnStart, Action onPlayed, string name)
+    public GameUnit(int id, int xStart, int yStart, int maxhealth, int currhealth, int attack, int star, Action onTurnStart, Action onPlayed, string name)
     {
         this.id = id;
         this.startX = xStart;
@@ -24,13 +26,13 @@ public abstract class GameUnit
         this.gameX = startX;
         this.gameY = startY;
         this.maxhealth = maxhealth;
-        this.currhealth= currhealth;
+        this.currhealth = currhealth;
         this.attack = attack;
         this.star = star;
         this.onTurnStart = onTurnStart;
         this.onPlayed = onPlayed;
         this.name = name;
-        
+
     }
 
     public void Upgrade()
@@ -50,7 +52,7 @@ public abstract class GameUnit
         GameUnit clone = null;
 
         if (this is ArcherUnit)
-            clone = new ArcherUnit(id,startX, startY, maxhealth,currhealth, attack, ((ArcherUnit)this).attacKSpeed, star, onTurnStart, onPlayed, name);
+            clone = new ArcherUnit(id, startX, startY, maxhealth, currhealth, attack, ((ArcherUnit)this).attacKSpeed, star, onTurnStart, onPlayed, name);
 
         else if (this is WarriorUnit)
             clone = new WarriorUnit(id, startX, startY, maxhealth, currhealth, attack, ((WarriorUnit)this).attacKSpeed, ((WarriorUnit)this).moveSpeed, star, onTurnStart, onPlayed, name);
@@ -76,7 +78,7 @@ public class ArcherUnit : GameUnit
     public double attacKSpeed;
 
     public ArcherUnit(int id, int x, int y, int maxhealth, int currhealth, int attack, double attacKSpeed, int star, Action onTurnStart, Action onPlayed, string name)
-        : base(id,x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
+        : base(id, x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
     {
         this.attacKSpeed = attacKSpeed;
     }
@@ -113,7 +115,7 @@ public class WarriorUnit : GameUnit
     public double attacKSpeed;
     public double moveSpeed;
 
-    public WarriorUnit(int id, int x, int y, int maxhealth,int currhealth, int attack, double attacKSpeed, double moveSpeed, int star, Action onTurnStart, Action onPlayed, string name)
+    public WarriorUnit(int id, int x, int y, int maxhealth, int currhealth, int attack, double attacKSpeed, double moveSpeed, int star, Action onTurnStart, Action onPlayed, string name)
         : base(id, x, y, maxhealth, currhealth, attack, star, onTurnStart, onPlayed, name)
     {
         this.attacKSpeed = attacKSpeed;

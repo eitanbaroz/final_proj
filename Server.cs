@@ -52,6 +52,7 @@ class TcpServer
             type = "shop",
             data = player.GetShopRotation()
         }));
+
         await stream.WriteAsync(responseBytes, 0, responseBytes.Length);
 
         try

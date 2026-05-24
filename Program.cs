@@ -1,35 +1,150 @@
-// var builder = WebApplication.CreateBuilder(args);
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
-// builder.Services.AddOpenApi();
+var builder = WebApplication.CreateBuilder(args);
 
-// var app = builder.Build();
+builder.Services.AddOpenApi();
 
-// if (app.Environment.IsDevelopment())
-// {
-//     app.MapOpenApi();
-// }
-
-// app.UseHttpsRedirection();
-
-// app.MapGet("/", () =>
-// {
-
-// })
-// .WithName("");
-
-// app.Run();
-
-public class Program
+builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    public static void Main()
-    {
-        // TcpServer server = new TcpServer("127.0.0.1", 5000);
-        // server.StartAsync();
+    options.UseSqlite("Data Source=app.db");
+});
 
-        Game game = new Game();
-        game.Run();
-    }
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
 }
 
+app.UseHttpsRedirection();
 
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    db.Database.EnsureCreated();
+}
+
+app.MapGet("/", () =>
+{
+    return "OK";
+});
+
+app.MapGet("/signup", (string username, string password, AppDbContext db) =>
+{
+    var existingUser = db.Users.FirstOrDefault(x => x.Username == username);
+
+    if (existingUser != null)
+    {
+        return Results.BadRequest(new LoginResponse
+        {
+            success = false,
+            message = "User already taken!",
+            token = null,
+        });
+    }
+
+    var user = new User
+    {
+        Username = username,
+        Password = password
+    };
+
+    db.Users.Add(user);
+    db.SaveChanges();
+
+    var token = new Token
+    {
+        UserId = user.Id,
+        Value = Guid.NewGuid().ToString()
+    };
+
+    db.Tokens.Add(token);
+    db.SaveChanges();
+
+    return Results.Ok(new LoginResponse
+    {
+        success = true,
+        message = "User created!",
+        token = token.Value,
+    });
+});
+
+app.MapGet("/login", (string username, string password, AppDbContext db) =>
+{
+    var user = db.Users.FirstOrDefault(x =>
+        x.Username == username &&
+        x.Password == password);
+
+    if (user == null)
+    {
+        return Results.BadRequest(new LoginResponse
+        {
+            success = false,
+            message = "User not found!",
+            token = null,
+        });
+    }
+
+    var token = new Token
+    {
+        UserId = user.Id,
+        Value = Guid.NewGuid().ToString()
+    };
+
+    db.Tokens.Add(token);
+    db.SaveChanges();
+
+    return Results.Ok(new LoginResponse
+    {
+        success = true,
+        message = "Successful login!",
+        token = token.Value,
+    });
+});
+
+app.MapGet("/getcards", (string token, AppDbContext db) =>
+{
+    var existingToken = db.Tokens.FirstOrDefault(x => x.Value == token);
+
+    if (existingToken == null)
+    {
+        return Results.BadRequest(new CardResponse()
+        {
+            success = false,
+            message = "Invalid token!",
+            cards = []
+        });
+    }
+
+    return Results.Ok(
+        new CardResponse()
+        {
+            success = true,
+            message = "Cards downloaded!",
+            cards = CardDatabase.GetAllCards()
+        }
+    );
+});
+
+
+TcpServer server = new TcpServer("127.0.0.1", 5070);
+
+Task.WaitAll(app.RunAsync(), server.StartAsync());
+
+public class LoginResponse
+{
+    public bool success { get; set; }
+    public string? message { get; set; }
+    public string? token { get; set; }
+}
+
+public class CardResponse
+{
+    public bool success { get; set; }
+    public string? message { get; set; }
+    public Card[] cards { get; set; } = [];
+}
 
